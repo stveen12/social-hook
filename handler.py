@@ -157,9 +157,9 @@ def scrape_all():
 def health():
     services = {
         "handler": {"status": "ok", "port": 8000},
-        "github": {"status": "unknown", "port": GITHUB_PORT},
-        "instagram": {"status": "unknown", "port": INSTAGRAM_PORT},
-        "xtwitter": {"status": "unknown", "port": XTWITTER_PORT}
+        "github": {"status": "unknown", "port": GITHUB_PORT, "host": GITHUB_HOST},
+        "instagram": {"status": "unknown", "port": INSTAGRAM_PORT, "host": INSTAGRAM_HOST},
+        "xtwitter": {"status": "unknown", "port": XTWITTER_PORT, "host": XTWITTER_HOST}
     }
     
     for service_name, service_info in list(services.items()):
@@ -167,7 +167,8 @@ def health():
             continue
         
         try:
-            response = requests.get(f"http://localhost:{service_info['port']}/sanity", timeout=2)
+            host = service_info.get('host', 'localhost')
+            response = requests.get(f"http://{host}:{service_info['port']}/sanity", timeout=2)
             if response.status_code == 200:
                 services[service_name]["status"] = "ok"
             else:
