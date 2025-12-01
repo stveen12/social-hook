@@ -1,9 +1,17 @@
 import time
+import os
 from flask import Flask, request, jsonify
 import requests
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 app = Flask(__name__)
+
+IS_DOCKER = os.getenv('RUNNING_IN_DOCKER', 'false').lower() == 'true'
+
+GITHUB_HOST = 'github' if IS_DOCKER else 'localhost'
+INSTAGRAM_HOST = 'instagram' if IS_DOCKER else 'localhost'
+XTWITTER_HOST = 'xtwitter' if IS_DOCKER else 'localhost'
+
 GITHUB_PORT = 5000
 INSTAGRAM_PORT = 5001
 XTWITTER_PORT = 5003
@@ -12,7 +20,7 @@ def call_github_scraper(github_usernames, total_posts):
     print(f"🔎 Calling GitHub scraper for {len(github_usernames)} users...")
     try:
         response = requests.post(
-            f"http://localhost:{GITHUB_PORT}/scrape",
+            f"http://{GITHUB_HOST}:{GITHUB_PORT}/scrape",
             json={"usernames": github_usernames, "total_repos": total_posts},
             timeout=300
         )
@@ -35,7 +43,7 @@ def call_instagram_scraper(instagram_urls, total_posts):
     print(f"🔎 Calling Instagram scraper for {len(instagram_urls)} users...")
     try:
         response = requests.post(
-            f"http://localhost:{INSTAGRAM_PORT}/scrape",
+            f"http://{INSTAGRAM_HOST}:{INSTAGRAM_PORT}/scrape",
             json={"usernames": instagram_urls, "total_posts": total_posts},
             timeout=300
         )
@@ -58,7 +66,7 @@ def call_xtwitter_scraper(xtwitter_urls, total_posts):
     print(f"🔎 Calling Twitter scraper for {len(xtwitter_urls)} users...")
     try:
         response = requests.post(
-            f"http://localhost:{XTWITTER_PORT}/scrape",
+            f"http://{XTWITTER_HOST}:{XTWITTER_PORT}/scrape",
             json={"usernames": xtwitter_urls, "total_posts": total_posts},
             timeout=300
         )

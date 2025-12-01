@@ -1,0 +1,58 @@
+version: '3.8'
+
+services:
+  github:
+    build: .
+    container_name: socialhook-github
+    ports:
+      - "5000:5000"
+    command: python github.py
+    networks:
+      - socialhook-network
+    restart: unless-stopped
+
+  instagram:
+    build: .
+    container_name: socialhook-instagram
+    ports:
+      - "5001:5001"
+    command: python instagram.py
+    networks:
+      - socialhook-network
+    restart: unless-stopped
+    environment:
+      - DISPLAY=:99
+    shm_size: 2gb
+
+  xtwitter:
+    build: .
+    container_name: socialhook-xtwitter
+    ports:
+      - "5003:5003"
+    command: python xtwitter.py
+    networks:
+      - socialhook-network
+    restart: unless-stopped
+    environment:
+      - DISPLAY=:99
+    shm_size: 2gb
+
+  handler:
+    build: .
+    container_name: socialhook-handler
+    ports:
+      - "8000:8000"
+    command: python handler.py
+    networks:
+      - socialhook-network
+    restart: unless-stopped
+    environment:
+      - RUNNING_IN_DOCKER=true
+    depends_on:
+      - github
+      - instagram
+      - xtwitter
+
+networks:
+  socialhook-network:
+    driver: bridge

@@ -20,11 +20,15 @@ def setup_driver():
     os.makedirs(os.path.dirname(COOKIES_FILE), exist_ok=True)
 
     options = webdriver.ChromeOptions()
+    options.add_argument('--headless=new')
+    options.add_argument('--no-sandbox')
+    options.add_argument('--disable-dev-shm-usage')
+    options.add_argument('--disable-gpu')
+    options.add_argument('--window-size=1920,1080')
 
     service = Service(ChromeDriverManager().install())
     driver = webdriver.Chrome(service=service, options=options)
     wait = WebDriverWait(driver, WAIT_SEC)
-    driver.maximize_window()
 
     return driver, wait
 
@@ -153,7 +157,14 @@ def scrape_posts(driver, wait, total_posts=None):
         clicked_next = False
 
         while scraped < total_posts:
-            post_data = {"caption": "", "images": []}
+            post_data = {"caption": "", "images": [], "url": ""}
+            
+            try:
+                post_url = driver.current_url
+                post_data["url"] = post_url
+                print(f"  🔗 Post {scraped + 1} URL: {post_url}")
+            except Exception as e:
+                print(f"  ⚠️ Could not get post URL: {e}")
             
             try:
                 caption_el = wait.until(
@@ -258,8 +269,11 @@ def scrape():
         wait = None
         return jsonify(response)
     except Exception as e:
-        if driver:
-            driver.quit()
+        if driver is not None:
+            try:
+                driver.quit()
+            except Exception:
+                pass
             driver = None
             wait = None
         return jsonify({"error": str(e), "success": False}), 500

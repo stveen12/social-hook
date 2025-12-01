@@ -20,11 +20,15 @@ def setup_driver():
     os.makedirs(os.path.dirname(COOKIES_FILE), exist_ok=True)
 
     options = webdriver.ChromeOptions()
+    options.add_argument('--headless=new')
+    options.add_argument('--no-sandbox')
+    options.add_argument('--disable-dev-shm-usage')
+    options.add_argument('--disable-gpu')
+    options.add_argument('--window-size=1920,1080')
 
     service = Service(ChromeDriverManager().install())
     driver = webdriver.Chrome(service=service, options=options)
     wait = WebDriverWait(driver, WAIT_SEC)
-    driver.maximize_window()
 
     return driver, wait
 
@@ -114,7 +118,7 @@ def scrape_biodata_and_posts(driver, wait, profile_url, total_posts=None):
         total_posts = TOTAL_POSTS_TO_SCRAPE
     
     biodata = scrape_biodata(driver, wait, profile_url)
-    biodata["captions"] = []
+    biodata["posts"] = []
 
     scraped = 0
     post_index = 1
@@ -125,6 +129,39 @@ def scrape_biodata_and_posts(driver, wait, profile_url, total_posts=None):
             post_xpath = f"/html/body/div[1]/div/div/div[2]/main/div/div/div/div/div/div[3]/div/div/section/div/div/div[{post_index}]"
             post = driver.find_element(By.XPATH, post_xpath)
 
+            
+            try:
+                post_indicator = post.find_element(By.CSS_SELECTOR, "div.css-175oi2r.r-18u37iz.r-1q142lx")
+            except NoSuchElementException:
+                print(f"  ⏭️ Skipping item #{post_index} (not a post)")
+                post_index += 1
+                continue
+            
+            post_data = {"caption": "", "url": "", "images": []}
+            
+            
+            try:
+                a_tag = post_indicator.find_element(By.TAG_NAME, "a")
+                post_url = a_tag.get_attribute("href")
+                post_data["url"] = post_url
+                print(f"  🔗 Post {scraped + 1} URL: {post_url}")
+            except Exception as e:
+                print(f"  ⚠️ Could not get post URL: {e}")
+            
+            
+            try:
+                img_elements = post.find_elements(By.TAG_NAME, "img")
+                for img in img_elements:
+                    alt_text = img.get_attribute("alt")
+                    if alt_text == "Image":
+                        img_src = img.get_attribute("src")
+                        if img_src and img_src not in post_data["images"]:
+                            post_data["images"].append(img_src)
+                if post_data["images"]:
+                    print(f"  📷 Found {len(post_data['images'])} image(s)")
+            except Exception as e:
+                print(f"  ⚠️ Could not get images: {e}")
+            
             driver.execute_script("arguments[0].scrollIntoView(true);", post)
             time.sleep(WAIT_SEC)
 
@@ -136,12 +173,13 @@ def scrape_biodata_and_posts(driver, wait, profile_url, total_posts=None):
                 )
                 span = caption_div.find_element(By.TAG_NAME, "span")
                 caption = span.text.strip().replace("\n", " ")
-                biodata["captions"].append(caption)
+                post_data["caption"] = caption
                 scraped += 1
                 print(f"  📝 Post {scraped} caption: {caption[:60]}...")
             except Exception as e:
                 print(f"⚠️ Could not get caption for post #{post_index}: {e}")
 
+            biodata["posts"].append(post_data)
             post_index += 1
             driver.execute_script("window.scrollBy(0, 600);")
             time.sleep(WAIT_SEC)
@@ -213,8 +251,11 @@ def scrape():
         return jsonify(response)
         
     except Exception as e:
-        if driver:
-            driver.quit()
+        if driver is not None:
+            try:
+                driver.quit()
+            except Exception:
+                pass
             driver = None
             wait = None
         return jsonify({"error": str(e), "success": False}), 500
