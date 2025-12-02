@@ -1,14 +1,14 @@
 
 
-Write-Host "🚀 Starting Social Hook Services..." -ForegroundColor Green
+# Write-Host "🚀 Starting Social Hook Services..." -ForegroundColor Green
 
-if (-not (Test-Path ".\venv\Scripts\Activate.ps1")) {
-    Write-Host "   Virtual environment not found. Please create it first:" -ForegroundColor Red
-    Write-Host "   python -m venv venv" -ForegroundColor Yellow
-    Write-Host "   .\venv\Scripts\Activate.ps1" -ForegroundColor Yellow
-    Write-Host "   pip install -r requirement.txt" -ForegroundColor Yellow
-    exit 1
-}
+# if (-not (Test-Path ".\venv\Scripts\Activate.ps1")) {
+#     Write-Host "   Virtual environment not found. Please create it first:" -ForegroundColor Red
+#     Write-Host "   python -m venv venv" -ForegroundColor Yellow
+#     Write-Host "   .\venv\Scripts\Activate.ps1" -ForegroundColor Yellow
+#     Write-Host "   pip install -r requirement.txt" -ForegroundColor Yellow
+#     exit 1
+# }
 
 function Start-Service {
     param(
@@ -22,7 +22,7 @@ function Start-Service {
     Start-Process powershell -ArgumentList @(
         "-NoExit",
         "-Command",
-        "cd '$PWD'; .\venv\Scripts\Activate.ps1; python $ScriptPath"
+        "python $ScriptPath"
     ) -WindowStyle Normal
     
     Start-Sleep -Seconds 2

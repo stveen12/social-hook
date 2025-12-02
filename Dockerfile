@@ -21,6 +21,7 @@ COPY github.py .
 COPY instagram.py .
 COPY xtwitter.py .
 COPY handler.py .
+COPY db_helper.py .
 
 COPY credentials/ ./credentials/
 

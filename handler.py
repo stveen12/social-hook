@@ -3,6 +3,8 @@ import os
 from flask import Flask, request, jsonify
 import requests
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from db_helper import insert_header_social_media
+import json
 
 app = Flask(__name__)
 
@@ -88,6 +90,7 @@ def call_xtwitter_scraper(xtwitter_urls, total_posts):
 @app.route('/scrape_all', methods=['POST'])
 def scrape_all():
     data = request.get_json()
+    keys = ['xtwitter','instagram','github']
     
     if not data:
         return jsonify({"error": "No data provided"}), 400
@@ -97,6 +100,8 @@ def scrape_all():
     xtwitter_urls = data.get('xtwitter_urls', [])
     total_posts = data.get('total_posts', 5)
     trainee_id = data.get('trainee_id', '')
+    
+    usernames = {"github": github_usernames, "instagram": instagram_urls,"xtwitter": xtwitter_urls}
     
     results = {
         "trainee_id": trainee_id,
@@ -138,7 +143,10 @@ def scrape_all():
                     "platform": platform,
                     "error": result["error"]
                 })
-    
+
+    for key in keys:
+        insert_header_social_media(results[key], key, usernames[key], trainee_id)
+   
     response = {
         "success": len(results["errors"]) == 0,
         "trainee_id": trainee_id,
