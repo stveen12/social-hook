@@ -10,6 +10,8 @@ services:
     networks:
       - socialhook-network
     restart: unless-stopped
+    environment:
+      - PYTHONUNBUFFERED=1
 
   instagram:
     build: .
@@ -22,6 +24,7 @@ services:
     restart: unless-stopped
     environment:
       - DISPLAY=:99
+      - PYTHONUNBUFFERED=1
     shm_size: 2gb
 
   xtwitter:
@@ -35,6 +38,7 @@ services:
     restart: unless-stopped
     environment:
       - DISPLAY=:99
+      - PYTHONUNBUFFERED=1
     shm_size: 2gb
 
   handler:
@@ -48,6 +52,7 @@ services:
     restart: unless-stopped
     environment:
       - RUNNING_IN_DOCKER=true
+      - PYTHONUNBUFFERED=1
     depends_on:
       - github
       - instagram

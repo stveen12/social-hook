@@ -266,21 +266,90 @@ def health():
 
 @app.route('/login', methods=['POST'])
 def login():
-    global driver
+    global driver, wait
     data = request.get_json()
-    wait_sec = data.get('wait_sec', 30) if data else 30
-    
+    wait_sec = data.get('wait_sec', 180) if data else 180
+    if os.path.exists(COOKIES_FILE):
+        os.remove(COOKIES_FILE)
+    options = webdriver.ChromeOptions()
+    options.add_argument('--no-sandbox')
+    options.add_argument('--disable-dev-shm-usage')
+    options.add_argument('--disable-gpu')
+    options.add_argument('--window-size=1920,1080')
+    service = Service(ChromeDriverManager().install())
+    temp_driver = webdriver.Chrome(service=service, options=options)
     try:
-        temp_driver, temp_wait = setup_driver()
-        login_with_cookies(temp_driver, wait_sec)
-        
-        return jsonify({"success": True, "message": "Login completed and browser closed"})
-    except Exception as e:
-        if 'temp_driver' in locals():
-            temp_driver.quit()
-        return jsonify({"success": False, "error": str(e)}), 500
-    finally:
+        temp_driver.get("https://x.com/login")
+        time.sleep(2)
+        print("Please login manually in the opened browser window.")
+        from selenium.webdriver.common.by import By
+        from selenium.common.exceptions import NoSuchElementException
+        import datetime
+        start_time = datetime.datetime.now()
+        logged_in = False
+        while (datetime.datetime.now() - start_time).total_seconds() < wait_sec:
+            try:
+                el = temp_driver.find_element(By.XPATH, "/html/body/div[1]/div/div/div[2]/header/div/div/div/div[1]")
+                if el:
+                    logged_in = True
+                    break
+            except NoSuchElementException:
+                pass
+            time.sleep(2)
+        cookies = temp_driver.get_cookies()
+        with open(COOKIES_FILE, "w", encoding="utf-8") as f:
+            json.dump(cookies, f, indent=4, ensure_ascii=False)
         temp_driver.quit()
+        driver, wait = setup_driver()
+        return jsonify({"cookie": cookies, "success": logged_in})
+    except Exception as e:
+        temp_driver.quit()
+        return jsonify({"success": False, "error": str(e)}), 500
+@app.route('/check-login', methods=['GET'])
+def check_login():
+    try:
+        options = webdriver.ChromeOptions()
+        options.add_argument('--headless=new')
+        options.add_argument('--no-sandbox')
+        options.add_argument('--disable-dev-shm-usage')
+        options.add_argument('--disable-gpu')
+        options.add_argument('--window-size=1920,1080')
+        service = Service(ChromeDriverManager().install())
+        temp_driver = webdriver.Chrome(service=service, options=options)
+        # Load cookies
+        temp_driver.get("https://x.com/")
+        if os.path.exists(COOKIES_FILE):
+            with open(COOKIES_FILE, "r", encoding="utf-8") as f:
+                cookies = json.load(f)
+                for c in cookies:
+                    if "domain" not in c or not c["domain"]:
+                        c["domain"] = ".x.com"
+                    try:
+                        temp_driver.add_cookie(c)
+                    except Exception:
+                        pass
+        time.sleep(5)
+        temp_driver.get("https://x.com/settings/profile")
+        time.sleep(2)
+        current_url = temp_driver.current_url
+        temp_driver.quit()
+        if not current_url.startswith("https://x.com/settings/profile"):
+            return jsonify({"message": "Credential Invalid", "success": False})
+        else:
+            return jsonify({"message": "Credential Valid", "success": True})
+    except Exception as e:
+        return jsonify({"message": str(e), "success": False}), 500
+@app.route('/change-credential', methods=['POST'])
+def change_credential():
+    data = request.get_json()
+    if not data or "credential" not in data:
+        return jsonify({"success": False, "message": "Missing 'credential' in request body"}), 400
+    try:
+        with open(COOKIES_FILE, "w", encoding="utf-8") as f:
+            json.dump(data["credential"], f, indent=4, ensure_ascii=False)
+        return jsonify({"success": True, "message": "Cookie updated"})
+    except Exception as e:
+        return jsonify({"success": False, "message": str(e)}), 500
 
 if __name__ == "__main__":
     app.run(debug=True, host="0.0.0.0", port=5003)

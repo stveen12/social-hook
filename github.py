@@ -114,6 +114,50 @@ def scrape_github_user(username, total_repos=None):
 
 app = Flask(__name__)
 
+def update_github_token(new_token):
+    env_path = Path("credentials/github.env")
+    lines = []
+    found = False
+    if env_path.exists():
+        with env_path.open("r", encoding="utf-8") as f:
+            for line in f:
+                if line.startswith("GITHUB_TOKEN="):
+                    lines.append(f"GITHUB_TOKEN={new_token}\n")
+                    found = True
+                else:
+                    lines.append(line)
+    if not found:
+        lines.append(f"GITHUB_TOKEN={new_token}\n")
+    with env_path.open("w", encoding="utf-8") as f:
+        f.writelines(lines)
+    # Reload token
+    global TOKEN, headers
+    TOKEN = new_token
+    headers["Authorization"] = f"token {TOKEN}"
+
+@app.route('/change-credential', methods=['POST'])
+def change_credential():
+    data = request.get_json()
+    if not data or "credential" not in data:
+        return jsonify({"success": False, "message": "Missing 'credential' in request body"}), 400
+    new_token = data["credential"]
+    try:
+        update_github_token(new_token)
+        return jsonify({"success": True, "message": "Token updated"})
+    except Exception as e:
+        return jsonify({"success": False, "message": str(e)}), 500
+
+@app.route('/check-login', methods=['GET'])
+def check_login():
+    try:
+        resp = requests.get("https://api.github.com/user", headers=headers)
+        if resp.status_code == 401:
+            return jsonify({"message": "Credential Invalid", "success": False})
+        else:
+            return jsonify({"message": "Credential Valid", "success": True})
+    except Exception as e:
+        return jsonify({"message": str(e), "success": False}), 500
+
 @app.route('/scrape', methods=['POST'])
 def scrape():
     data = request.get_json()
