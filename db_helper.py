@@ -69,8 +69,13 @@ def update_header_record(rec_id, data_obj=None, status=None, response=None):
             cur.execute(sql, params)
         conn.commit()
 
-def insert_header_social_media(data_obj, media_type, username, trainee_id,status=0):
-
+def insert_header_social_media(data_obj, media_type, username, trainee_id):
+    logging.debug("===========")
+    logging.debug(username)
+    logging.debug(trainee_id)
+    logging.debug(data_obj)
+    logging.debug("===========")
+    
     try:
         conn = psycopg2.connect(
             host=DB_CONFIG["host"],
@@ -79,52 +84,50 @@ def insert_header_social_media(data_obj, media_type, username, trainee_id,status
             password=DB_CONFIG["password"],
             dbname=DB_CONFIG["dbname"]
         )
-        
+
         cursor = conn.cursor()
 
         # print(data_obj['posts'])
         # print(type(data_obj))
         logging.debug(media_type)
+        rec_id = str(uuid.uuid4())
+        
         if media_type != 'github':
             if data_obj[0]['posts'] != None:
                 logging.debug("Masuk selain github")
                 for post in data_obj[0]['posts']:
                     new_data = {"post":  post}
                     print(new_data)
-                    rec_id = str(uuid.uuid4())
                     cursor.execute('''
-                        INSERT INTO headersocialmediascraper (id, type, username, data, status, ishardskill, setiment, response, "traineeId")
-                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                        INSERT INTO headersocialmediascraper (id, type, username, data,responsehardskill,responsesoftskill, "traineeId")
+                        VALUES (%s, %s, %s, %s, %s, %s, %s)
                     ''', (
                         rec_id,
                         media_type,
                         json.dumps(username) if isinstance(username, list) else username,
                         json.dumps(new_data) if new_data is not None else None,
-                        status,
-                        None,
-                        None,
-                        None,
+                        "Response_AI Hardskill",
+                        "Response_AI Softskill",
                         trainee_id,
                     ))
                     conn.commit()
         else:
-            logging.debug("kiew github")
-            rec_id = str(uuid.uuid4())
+            logging.debug(media_type)
+            logging.debug(data_obj)          
             cursor.execute('''
-                INSERT INTO headersocialmediascraper (id, type, username, data, status, ishardskill, setiment, response, "traineeId")
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+               INSERT INTO headersocialmediascraper (id, type, username, data, responsehardskill,responsesoftskill, "traineeId")
+                        VALUES (%s, %s, %s, %s, %s, %s, %s)
             ''', (
-                rec_id,
+               rec_id,
                 media_type,
                 json.dumps(username) if isinstance(username, list) else username,
-                json.dumps(data_obj) if data_obj is not None else None,
-                status,
-                None,
-                None,
-                None,
+                json.dumps(data_obj),
+                "Response_AI Hardskill",
+                "Response_AI Softskill",
                 trainee_id,
             ))
             conn.commit()
+            logging.debug("harus nya ke save kok")
         print("Insert OK:")
 
         cursor.close()
@@ -132,7 +135,7 @@ def insert_header_social_media(data_obj, media_type, username, trainee_id,status
     except Exception as e:
         print("DB Insert Error:", e)
 
-    
+
 
 def insert_combined_json(json_path_or_obj, trainee_id=None):
     """
@@ -191,4 +194,3 @@ def insert_combined_json(json_path_or_obj, trainee_id=None):
                     create_header_record('xtwitter', uname, user, trainee_id=trainee_id, status=1)
 
         conn.commit()
-

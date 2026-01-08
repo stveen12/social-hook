@@ -147,7 +147,7 @@ def scrape():
     if errors:
         response["errors"] = errors
         response["success"] = False
-    
+    print(response)
     return jsonify(response)
 
 @app.route('/sanity', methods=['GET'])

@@ -118,11 +118,11 @@ def scrape_all():
         if github_usernames:
             futures.append(executor.submit(call_github_scraper, github_usernames, total_posts))
         
-        if instagram_urls:
-            futures.append(executor.submit(call_instagram_scraper, instagram_urls, total_posts))
+        # if instagram_urls:
+        #     futures.append(executor.submit(call_instagram_scraper, instagram_urls, total_posts))
         
-        if xtwitter_urls:
-            futures.append(executor.submit(call_xtwitter_scraper, xtwitter_urls, total_posts))
+        # if xtwitter_urls:
+        #     futures.append(executor.submit(call_xtwitter_scraper, xtwitter_urls, total_posts))
         
         for future in as_completed(futures):
             result = future.result()
@@ -143,7 +143,7 @@ def scrape_all():
                     "platform": platform,
                     "error": result["error"]
                 })
-
+    
     for key in keys:
         insert_header_social_media(results[key], key, usernames[key], trainee_id)
    
